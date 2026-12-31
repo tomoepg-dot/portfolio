@@ -903,15 +903,22 @@
       </div>
       <button type="button" class="hud-btn" id="bgmBtn" aria-pressed="false">♪ Nhạc: Tắt</button>
       <button type="button" class="hud-btn" id="sfxBtn" aria-pressed="false">SFX: Tắt</button>
+      <button type="button" class="hud-btn" id="testSfxBtn" title="Nghe thử firered_0005.wav">▶ Test SFX</button>
     </div>
   </div>
 
   <!-- GBA Console -->
   <main class="console">
     <div class="viewport">
-      <!-- Screen 1: Home / zard.jpg -->
+      <!-- Screen 1: Home / zard.png (fallback zard.jpg) -->
       <section class="screen active" data-screen="0" aria-label="Màn hình khởi động">
-        <img class="scene-img" src="./zard.jpg" alt="Pokémon Portfolio — Charizard" />
+        <img
+          class="scene-img"
+          src="./zard.png"
+          data-fallback="./zard.jpg"
+          onerror="if (!this.dataset.triedFallback) { this.dataset.triedFallback = '1'; this.src = this.dataset.fallback; }"
+          alt="Pokémon Portfolio — Charizard"
+        />
         <div class="title-overlay">
           <div class="title-actions">
             <button type="button" class="start-btn" id="startBtn">NHẤN START</button>
@@ -1409,6 +1416,7 @@
     const startBtn = document.getElementById("startBtn");
     const bgmBtn = document.getElementById("bgmBtn");
     const sfxBtn = document.getElementById("sfxBtn");
+    const testSfxBtn = document.getElementById("testSfxBtn");
     const hofToSummaryBtn = document.getElementById("hofToSummaryBtn");
     const oakLines = [
       "Chào mừng Phùng Gia Huy (26000421) đến với Portfolio số môn Nhập môn công nghệ số và ứng dụng AI!",
@@ -1540,6 +1548,18 @@
       sfxBtn.textContent = on ? "SFX: Bật" : "SFX: Tắt";
       sfxBtn.classList.toggle("audio-on", on);
     });
+
+    if (testSfxBtn) {
+      testSfxBtn.addEventListener("click", () => {
+        const sfxAudio = document.getElementById("sfxAudio");
+        if (!sfxAudio) return;
+        const clip = sfxAudio.cloneNode();
+        clip.volume = 0.85;
+        clip.play().catch((err) => {
+          console.warn("Test SFX lỗi:", err);
+        });
+      });
+    }
 
     function syncAudioHudOnStart() {
       const on = AudioEngine.enableBgmOnStart();
