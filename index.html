@@ -1,0 +1,1585 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Pokémon Portfolio — Phùng Gia Huy (K71 Vật lý học)</title>
+  <!-- Vietnamese-safe fonts: Be Vietnam Pro for full diacritics, VT323 for retro labels -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@500;700;800;900&family=VT323&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    :root {
+      --bg: #0b0f17;
+      --frame: #1b2434;
+      --border: #e9effa;
+      --accent: #ffcb05;
+      --red: #d92b1e;
+      --text: #f4f7fc;
+      --muted: #9fb0c8;
+      --font-vi: "Be Vietnam Pro", system-ui, -apple-system, sans-serif;
+      --font-retro: "VT323", "Be Vietnam Pro", monospace;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      min-height: 100vh;
+      background:
+        radial-gradient(circle at 18% 12%, rgba(249, 115, 22, 0.16), transparent 42%),
+        radial-gradient(circle at 82% 88%, rgba(45, 212, 191, 0.14), transparent 45%),
+        var(--bg);
+      color: var(--text);
+      font-family: var(--font-vi);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 14px;
+      gap: 10px;
+      overflow-x: hidden;
+    }
+
+    .hud {
+      width: min(960px, 100%);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 13px;
+      color: var(--muted);
+    }
+
+    .hud-controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      align-items: center;
+    }
+
+    .hud-btn {
+      background: #131a26;
+      color: var(--text);
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      border-radius: 8px;
+      padding: 7px 12px;
+      font-family: var(--font-vi);
+      font-size: 12.5px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: transform 0.12s ease, background 0.15s ease, border-color 0.15s ease;
+      touch-action: manipulation;
+    }
+
+    .hud-btn:hover:not(:disabled) {
+      border-color: var(--accent);
+      transform: translateY(-1px);
+    }
+
+    .hud-btn:disabled {
+      opacity: 0.4;
+      cursor: not-allowed;
+    }
+
+    .hud-btn.active {
+      background: var(--accent);
+      color: #111827;
+      border-color: var(--accent);
+    }
+
+    .hud-btn.audio-on {
+      border-color: #34d399;
+      color: #a7f3d0;
+    }
+
+    .console {
+      width: min(960px, 100%);
+      background: var(--frame);
+      border: 4px solid #32415c;
+      border-radius: 18px;
+      padding: 12px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.6);
+    }
+
+    .viewport {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 16 / 9;
+      min-height: 380px;
+      background: #05080e;
+      border: 3px solid var(--border);
+      border-radius: 12px;
+      overflow: hidden;
+    }
+
+    /* Subtle GBA LCD scanlines */
+    .viewport::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      background: repeating-linear-gradient(
+        to bottom,
+        rgba(0, 0, 0, 0) 0px,
+        rgba(0, 0, 0, 0) 2px,
+        rgba(0, 0, 0, 0.14) 3px,
+        rgba(0, 0, 0, 0.14) 4px
+      );
+      z-index: 30;
+    }
+
+    .screen {
+      position: absolute;
+      inset: 0;
+      opacity: 0;
+      visibility: hidden;
+      transform: translateX(26px);
+      transition: opacity 0.26s ease, transform 0.26s ease, visibility 0.26s ease;
+    }
+
+    .screen.active {
+      opacity: 1;
+      visibility: visible;
+      transform: translateX(0);
+    }
+
+    .scene-img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      image-rendering: pixelated;
+      display: block;
+    }
+
+    .scene-img.contain {
+      object-fit: contain;
+      background: #16968d;
+    }
+
+    /* Screen 1: Title / zard.jpg */
+    .title-overlay {
+      position: absolute;
+      inset: 0;
+      z-index: 12;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: flex-end;
+      padding: clamp(16px, 4vw, 34px);
+      background: linear-gradient(to top, rgba(0, 0, 0, 0.72) 0%, rgba(0, 0, 0, 0.1) 42%, transparent 100%);
+      pointer-events: none;
+    }
+
+    .title-actions {
+      pointer-events: auto;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+    }
+
+    .start-btn {
+      background: var(--red);
+      color: #fff;
+      border: 3px solid #fff;
+      border-radius: 10px;
+      padding: 10px 26px;
+      font-family: var(--font-retro);
+      font-size: clamp(22px, 3vw, 34px);
+      letter-spacing: 2px;
+      cursor: pointer;
+      box-shadow: 0 5px 0 #7a1209, 0 10px 24px rgba(0, 0, 0, 0.55);
+      animation: pulseStart 1.2s ease-in-out infinite alternate;
+      touch-action: manipulation;
+    }
+
+    .start-btn:hover {
+      background: #ef3b2d;
+    }
+
+    @keyframes pulseStart {
+      from { transform: scale(1); }
+      to { transform: scale(1.05); }
+    }
+
+    /* Screen 2: Trainer Card (trainer.png) */
+    .trainer-screen {
+      width: 100%;
+      height: 100%;
+      background: #16968d;
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    /* Screen 3: GS. Oak Intro (oak.png) */
+    .oak-screen {
+      width: 100%;
+      height: 100%;
+      background: #0f172a;
+      position: relative;
+    }
+
+    .oak-dialogue {
+      position: absolute;
+      left: 3.5%;
+      right: 3.5%;
+      bottom: 4%;
+      z-index: 10;
+      background: #ffffff;
+      color: #161c24;
+      border: 4px solid #2b5882;
+      border-radius: 12px;
+      padding: clamp(11px, 2vw, 18px) clamp(14px, 2.6vw, 24px);
+      box-shadow: inset 0 0 0 3px #b7d2e8, 0 10px 24px rgba(0, 0, 0, 0.35);
+      min-height: clamp(92px, 24%, 140px);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 6px;
+    }
+
+    .oak-speaker {
+      font-size: 12px;
+      font-weight: 900;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: #1d4ed8;
+    }
+
+    .oak-text {
+      font-size: clamp(14px, 2vw, 20px);
+      font-weight: 700;
+      line-height: 1.4;
+      color: #0f172a;
+    }
+
+    .oak-controls {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 12px;
+      color: #475569;
+    }
+
+    .oak-next {
+      background: #1d4ed8;
+      color: #fff;
+      border: none;
+      border-radius: 7px;
+      padding: 6px 14px;
+      font-family: var(--font-vi);
+      font-size: 12.5px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .oak-next:hover {
+      background: #1e40af;
+    }
+
+    /* Screen 4: Mục tiêu (Goals) */
+    .goals-screen {
+      width: 100%;
+      height: 100%;
+      background:
+        radial-gradient(circle at top right, rgba(59, 130, 246, 0.25), transparent 45%),
+        linear-gradient(160deg, #101929 0%, #17253b 100%);
+      padding: clamp(14px, 3vw, 26px);
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      overflow-y: auto;
+    }
+
+    .goals-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      border-bottom: 2px solid rgba(255, 203, 5, 0.45);
+      padding-bottom: 8px;
+    }
+
+    .goals-title {
+      font-family: var(--font-retro);
+      font-size: clamp(26px, 3.6vw, 38px);
+      color: var(--accent);
+      letter-spacing: 2px;
+    }
+
+    .goals-badge {
+      font-size: 12px;
+      font-weight: 700;
+      color: #a7f3d0;
+      background: rgba(16, 185, 129, 0.16);
+      border: 1px solid rgba(52, 211, 153, 0.5);
+      border-radius: 999px;
+      padding: 3px 12px;
+    }
+
+    .goals-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 12px;
+      flex: 1;
+    }
+
+    .quest-card {
+      background: #0d1522;
+      border: 2px solid #cbd5e1;
+      border-radius: 12px;
+      box-shadow: inset 0 0 0 2px #334155;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .quest-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+
+    .quest-code {
+      font-family: var(--font-retro);
+      font-size: 18px;
+      color: #fde68a;
+      background: rgba(255, 203, 5, 0.14);
+      border: 1px solid rgba(255, 203, 5, 0.45);
+      border-radius: 6px;
+      padding: 1px 8px;
+    }
+
+    .quest-status {
+      font-size: 11px;
+      font-weight: 800;
+      color: #93c5fd;
+    }
+
+    .quest-card h3 {
+      font-size: 15px;
+      font-weight: 800;
+      color: #f8fafc;
+      line-height: 1.3;
+    }
+
+    .quest-card p {
+      font-size: 12.5px;
+      line-height: 1.5;
+      color: #cbd5e1;
+    }
+
+    /* Reflection Box inside Screen 4 */
+    .reflection-box {
+      background: #0d1522;
+      border: 2px solid #38bdf8;
+      border-radius: 12px;
+      padding: 12px 14px;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+    }
+
+    .reflection-item h4 {
+      font-size: 12px;
+      font-weight: 800;
+      color: #7dd3fc;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      margin-bottom: 4px;
+    }
+
+    .reflection-item p {
+      font-size: 12px;
+      line-height: 1.45;
+      color: #cbd5e1;
+    }
+
+    /* Screen 5: Đội hình 6 Poké Ball (Party Grid) */
+    .party-screen {
+      width: 100%;
+      height: 100%;
+      background:
+        radial-gradient(circle at top left, rgba(255, 203, 5, 0.14), transparent 42%),
+        linear-gradient(155deg, #0f172a 0%, #16243d 100%);
+      padding: clamp(14px, 2.8vw, 24px);
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      overflow-y: auto;
+    }
+
+    .party-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      border-bottom: 2px solid rgba(255, 203, 5, 0.45);
+      padding-bottom: 8px;
+    }
+
+    .party-title {
+      font-family: var(--font-retro);
+      font-size: clamp(24px, 3.4vw, 36px);
+      color: var(--accent);
+      letter-spacing: 1.5px;
+    }
+
+    .party-hint {
+      font-size: 12px;
+      color: #cbd5e1;
+    }
+
+    .party-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      flex: 1;
+    }
+
+    .ball-card {
+      background: linear-gradient(160deg, #131e31 0%, #0d1522 100%);
+      border: 2px solid rgba(203, 213, 225, 0.35);
+      border-left: 5px solid var(--ball-color, #ffcb05);
+      border-radius: 12px;
+      padding: 12px;
+      color: var(--text);
+      text-align: left;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 8px;
+      transition: transform 0.14s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+      touch-action: manipulation;
+    }
+
+    .ball-card:hover {
+      transform: translateY(-2px);
+      border-color: var(--ball-color, #ffcb05);
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.4);
+    }
+
+    .ball-top {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .ball-icon {
+      width: 40px;
+      height: 40px;
+      flex-shrink: 0;
+    }
+
+    .ball-meta {
+      min-width: 0;
+    }
+
+    .ball-slot {
+      font-family: var(--font-retro);
+      font-size: 16px;
+      color: var(--ball-color, #ffcb05);
+      letter-spacing: 0.5px;
+    }
+
+    .ball-name {
+      font-size: 14px;
+      font-weight: 800;
+      color: #f8fafc;
+      line-height: 1.25;
+    }
+
+    .ball-desc {
+      font-size: 12px;
+      line-height: 1.4;
+      color: #cbd5e1;
+    }
+
+    .ball-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      font-size: 11px;
+    }
+
+    .ball-tag {
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      border-radius: 6px;
+      padding: 2px 7px;
+      color: #e2e8f0;
+      font-weight: 700;
+    }
+
+    .ball-cta {
+      color: #fde68a;
+      font-weight: 800;
+    }
+
+    /* Screen 6: Tổng kết / Hoàn thành Pokédex (Hall of Fame) */
+    .hall-screen {
+      width: 100%;
+      height: 100%;
+      background:
+        radial-gradient(circle at top center, rgba(255, 203, 5, 0.24), transparent 50%),
+        linear-gradient(160deg, #10172a 0%, #1e1b4b 60%, #0f172a 100%);
+      padding: clamp(14px, 3vw, 24px);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 12px;
+      overflow-y: auto;
+    }
+
+    .hall-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      border-bottom: 2px solid rgba(255, 203, 5, 0.55);
+      padding-bottom: 8px;
+    }
+
+    .hall-title {
+      font-family: var(--font-retro);
+      font-size: clamp(24px, 3.6vw, 38px);
+      color: var(--accent);
+      letter-spacing: 2px;
+    }
+
+    .hall-badge {
+      font-size: 12px;
+      font-weight: 800;
+      color: #fef08a;
+      background: rgba(234, 179, 8, 0.18);
+      border: 1.5px solid rgba(250, 204, 21, 0.7);
+      border-radius: 999px;
+      padding: 4px 12px;
+    }
+
+    .hall-trophy {
+      background: rgba(15, 23, 42, 0.8);
+      border: 2px solid rgba(255, 203, 5, 0.5);
+      border-radius: 14px;
+      padding: 12px 16px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .hall-trophy-text h3 {
+      font-size: 16px;
+      font-weight: 800;
+      color: #fef08a;
+      margin-bottom: 2px;
+    }
+
+    .hall-trophy-text p {
+      font-size: 12.5px;
+      color: #e2e8f0;
+    }
+
+    .hall-balls {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .hall-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 12px;
+      flex: 1;
+    }
+
+    .hall-card {
+      background: #0d1522;
+      border: 2px solid rgba(125, 211, 252, 0.55);
+      border-radius: 12px;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      box-shadow: inset 0 0 0 2px #1e293b;
+    }
+
+    .hall-card h4 {
+      font-size: 13px;
+      font-weight: 800;
+      color: #7dd3fc;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+
+    .hall-card p {
+      font-size: 12.5px;
+      line-height: 1.5;
+      color: #cbd5e1;
+    }
+
+    /* Screen 6 (New): Hall of Fame Image Cutscene (images.jpg) */
+    .hof-screen {
+      width: 100%;
+      height: 100%;
+      position: relative;
+      background: #1c2430;
+      overflow: hidden;
+    }
+
+    .hof-labels {
+      position: absolute;
+      inset: 0;
+      z-index: 6;
+      pointer-events: none;
+    }
+
+    .hof-label {
+      position: absolute;
+      transform: translateX(-50%);
+      background: rgba(15, 23, 42, 0.88);
+      color: #f8fafc;
+      border: 1.5px solid var(--ball-color, #ffcb05);
+      border-radius: 6px;
+      padding: 2px 7px;
+      font-size: clamp(9.5px, 1.15vw, 12px);
+      font-weight: 800;
+      white-space: nowrap;
+      text-shadow: 0 1px 2px rgba(0, 0, 0, 0.8);
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.45);
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .hof-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 999px;
+      background: var(--ball-color, #ffcb05);
+      display: inline-block;
+      flex-shrink: 0;
+    }
+
+    .hof-dialogue {
+      position: absolute;
+      left: 3.5%;
+      right: 3.5%;
+      bottom: 3.5%;
+      z-index: 12;
+      background: #ffffff;
+      color: #161c24;
+      border: 4px solid #2b5882;
+      border-radius: 12px;
+      padding: clamp(9px, 1.6vw, 14px) clamp(12px, 2.2vw, 20px);
+      box-shadow: inset 0 0 0 3px #b7d2e8, 0 10px 24px rgba(0, 0, 0, 0.45);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .hof-dialogue-text {
+      flex: 1;
+      min-width: 220px;
+    }
+
+    .hof-dialogue-text .oak-speaker {
+      margin-bottom: 2px;
+    }
+
+    .hof-dialogue-text p {
+      font-size: clamp(12.5px, 1.55vw, 16px);
+      font-weight: 700;
+      line-height: 1.35;
+      color: #0f172a;
+    }
+
+    /* Pokédex Summary Modal (High-contrast for easy grading) */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 100;
+      background: rgba(5, 8, 14, 0.8);
+      backdrop-filter: blur(4px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal-panel {
+      width: min(680px, 100%);
+      max-height: 88vh;
+      background: #f8fafc;
+      color: #0f172a;
+      border: 4px solid #1e293b;
+      border-radius: 16px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.65);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    .modal-head {
+      background: #1e293b;
+      color: #f8fafc;
+      padding: 14px 18px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      border-bottom: 4px solid var(--accent);
+    }
+
+    .modal-head-info {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .modal-kicker {
+      font-family: var(--font-retro);
+      font-size: 16px;
+      color: #fde68a;
+      letter-spacing: 1px;
+    }
+
+    .modal-title {
+      font-size: 18px;
+      font-weight: 800;
+      line-height: 1.25;
+    }
+
+    .modal-close {
+      background: #334155;
+      color: #fff;
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      border-radius: 8px;
+      padding: 6px 12px;
+      font-family: var(--font-vi);
+      font-size: 12.5px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .modal-close:hover {
+      background: #ef4444;
+      border-color: #ef4444;
+    }
+
+    .modal-body {
+      padding: 16px 18px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .modal-section {
+      background: #ffffff;
+      border: 1.5px solid #cbd5e1;
+      border-radius: 10px;
+      padding: 12px 14px;
+    }
+
+    .modal-section h4 {
+      font-size: 12px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: #1d4ed8;
+      margin-bottom: 6px;
+    }
+
+    .modal-section p,
+    .modal-section li {
+      font-size: 13.5px;
+      line-height: 1.55;
+      color: #1e293b;
+    }
+
+    .modal-section ul {
+      padding-left: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .file-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .file-chip {
+      background: #eff6ff;
+      color: #1e3a8a;
+      border: 1px solid #93c5fd;
+      border-radius: 8px;
+      padding: 4px 10px;
+      font-size: 12.5px;
+      font-weight: 700;
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .file-chip:hover {
+      background: #dbeafe;
+      border-color: #60a5fa;
+    }
+
+    .nav-bar {
+      margin-top: 10px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .nav-status {
+      font-family: var(--font-retro);
+      font-size: 21px;
+      color: var(--accent);
+      letter-spacing: 1px;
+    }
+
+    @media (max-width: 780px) {
+      .goals-grid,
+      .reflection-box,
+      .party-grid,
+      .hall-grid {
+        grid-template-columns: 1fr;
+      }
+      .viewport {
+        aspect-ratio: 4 / 3;
+        min-height: 440px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <!-- Top HUD -->
+  <div class="hud">
+    <div>
+      <strong>PHÙNG GIA HUY</strong> · ID 26000421 · K71 Vật lý học (VNU1001)
+    </div>
+    <div class="hud-controls">
+      <div class="hud-tabs" role="tablist" aria-label="Điều hướng màn hình">
+        <button type="button" class="hud-btn active" data-go="0">1. Home</button>
+        <button type="button" class="hud-btn" data-go="1">2. Trainer Card</button>
+        <button type="button" class="hud-btn" data-go="2">3. Giới thiệu</button>
+        <button type="button" class="hud-btn" data-go="3">4. Mục tiêu</button>
+        <button type="button" class="hud-btn" data-go="4">5. Dự án (6 Ball)</button>
+        <button type="button" class="hud-btn" data-go="5">6. Hall of Fame</button>
+        <button type="button" class="hud-btn" data-go="6">7. Tổng kết</button>
+      </div>
+      <button type="button" class="hud-btn" id="bgmBtn" aria-pressed="false">♪ Nhạc: Tắt</button>
+      <button type="button" class="hud-btn" id="sfxBtn" aria-pressed="false">SFX: Tắt</button>
+    </div>
+  </div>
+
+  <!-- GBA Console -->
+  <main class="console">
+    <div class="viewport">
+      <!-- Screen 1: Home / charizard.png -->
+      <section class="screen active" data-screen="0" aria-label="Màn hình khởi động">
+        <img
+          class="scene-img"
+          src="./charizard.png"
+          alt="Pokémon Portfolio — Charizard"
+        />
+        <div class="title-overlay">
+          <div class="title-actions">
+            <button type="button" class="start-btn" id="startBtn">NHẤN START</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Screen 2: Trainer Card / trainer.png -->
+      <section class="screen" data-screen="1" aria-label="Thẻ huấn luyện viên">
+        <div class="trainer-screen">
+          <img class="scene-img contain" src="./trainer.png" alt="Trainer Card — Phùng Gia Huy (ID 26000421)" />
+        </div>
+      </section>
+
+      <!-- Screen 3: GS. Oak Intro / oak.png -->
+      <section class="screen" data-screen="2" aria-label="Giáo sư Oak giới thiệu">
+        <div class="oak-screen">
+          <img class="scene-img" src="./oak.png" alt="Giáo sư Oak giới thiệu Portfolio" />
+          <div class="oak-dialogue">
+            <div class="oak-speaker">Giáo sư Oak</div>
+            <div class="oak-text" id="oakText"></div>
+            <div class="oak-controls">
+              <span id="oakStep">Câu 1/3</span>
+              <button type="button" class="oak-next" id="oakNextBtn">Câu tiếp theo →</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Screen 4: Mục tiêu -->
+      <section class="screen" data-screen="3" aria-label="Mục tiêu học tập">
+        <div class="goals-screen">
+          <div class="goals-header">
+            <div class="goals-title">MỤC TIÊU HỌC TẬP</div>
+            <div class="goals-badge">K71 VẬT LÝ HỌC · ĐHKHTN - ĐHQGHN</div>
+          </div>
+          <div class="goals-grid">
+            <article class="quest-card">
+              <div class="quest-top">
+                <span class="quest-code">QUEST 01</span>
+                <span class="quest-status">NGẮN HẠN</span>
+              </div>
+              <h3>Học kỳ I &amp; Portfolio</h3>
+              <p>
+                Hoàn thiện đủ 6 bài tập thành phần của môn Nhập môn công nghệ số và ứng dụng AI, trình bày rõ ràng, dễ chấm và hỗ trợ tiếng Việt chuẩn.
+              </p>
+            </article>
+
+            <article class="quest-card">
+              <div class="quest-top">
+                <span class="quest-code">QUEST 02</span>
+                <span class="quest-status">HỌC THUẬT</span>
+              </div>
+              <h3>Vật lý học (K71)</h3>
+              <p>
+                Giữ vững nền tảng tư duy mô hình hóa, phân tích số liệu thí nghiệm chính xác và trình bày báo cáo khoa học mạch lạc.
+              </p>
+            </article>
+
+            <article class="quest-card">
+              <div class="quest-top">
+                <span class="quest-code">QUEST 03</span>
+                <span class="quest-status">LIÊM CHÍNH</span>
+              </div>
+              <h3>AI có trách nhiệm</h3>
+              <p>
+                Dùng AI để kiểm chứng ý tưởng, giữ quyền kiểm soát đầu ra, trích dẫn minh bạch và tự chịu trách nhiệm với sản phẩm cuối cùng.
+              </p>
+            </article>
+          </div>
+        </div>
+      </section>
+
+      <!-- Screen 5: Dự án — Đội hình 6 Poké Ball -->
+      <section class="screen" data-screen="4" aria-label="Dự án 6 Poké Ball">
+        <div class="party-screen">
+          <div class="party-header">
+            <div class="party-title">ĐỘI HÌNH 6 POKÉ BALL (DỰ ÁN)</div>
+            <div class="party-hint">Bấm vào từng quả bóng để mở Pokédex Summary</div>
+          </div>
+          <div class="party-grid" id="partyGrid"></div>
+        </div>
+      </section>
+
+      <!-- Screen 6: Hall of Fame Cutscene (images.jpg) -->
+      <section class="screen" data-screen="5" aria-label="Hall of Fame — Chúc mừng">
+        <div class="hof-screen">
+          <img class="scene-img" src="./images.jpg" alt="Welcome to the Hall of Fame — 6 Pokémon đại diện 6 Ball" />
+          <div class="hof-labels" aria-label="Tên 6 dự án tương ứng 6 Pokémon">
+            <!-- Hàng trên: Charizard, Blastoise, Venusaur -->
+            <div class="hof-label" style="left: 22%; top: 38%; --ball-color: #e3350d;">
+              <span class="hof-dot"></span>Ball 1 · Storage (001)
+            </div>
+            <div class="hof-label" style="left: 50%; top: 38%; --ball-color: #38bdf8;">
+              <span class="hof-dot"></span>Ball 2 · Dex (002)
+            </div>
+            <div class="hof-label" style="left: 78%; top: 38%; --ball-color: #facc15;">
+              <span class="hof-dot"></span>Ball 3 · Prompt (003)
+            </div>
+            <!-- Hàng dưới: Gengar, Golem, Alakazam -->
+            <div class="hof-label" style="left: 17%; top: 69%; --ball-color: #4ade80;">
+              <span class="hof-dot"></span>Ball 4 · Link (004)
+            </div>
+            <div class="hof-label" style="left: 51%; top: 69%; --ball-color: #fb923c;">
+              <span class="hof-dot"></span>Ball 5 · Art (005)
+            </div>
+            <div class="hof-label" style="left: 83%; top: 69%; --ball-color: #a855f7;">
+              <span class="hof-dot"></span>Ball 6 · Master (006)
+            </div>
+          </div>
+          <div class="hof-dialogue">
+            <div class="hof-dialogue-text">
+              <div class="oak-speaker">🏆 Chúc mừng — Hall of Fame</div>
+              <p>Chúc mừng Phùng Gia Huy (26000421) đã hoàn thành trọn vẹn 6/6 dự án! Sẵn sàng xem bảng tổng kết cuối hành trình chưa?</p>
+            </div>
+            <button type="button" class="oak-next" id="hofToSummaryBtn">Xem Tổng kết →</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Screen 7: Tổng kết / Hoàn thành Pokédex (Hall of Fame) -->
+      <section class="screen" data-screen="6" aria-label="Tổng kết và hoàn thành Pokédex">
+        <div class="hall-screen">
+          <div class="hall-header">
+            <div class="hall-title">CHỨNG NHẬN HOÀN THÀNH POKÉDEX</div>
+            <div class="hall-badge">🏆 HALL OF FAME · 6/6 DỰ ÁN</div>
+          </div>
+
+          <div class="hall-trophy">
+            <div class="hall-trophy-text">
+              <h3>Chúc mừng Phùng Gia Huy (ID: 26000421)</h3>
+              <p>Đã hoàn tất đủ 6/6 học phần thành phần môn Nhập môn công nghệ số và ứng dụng AI (VNU1001).</p>
+            </div>
+            <div class="hall-balls" id="hallBalls"></div>
+          </div>
+
+          <div class="hall-grid">
+            <article class="hall-card">
+              <h4>Trải nghiệm</h4>
+              <p>Tổng hợp 6 bài tập thành một Portfolio kiểu GBA giúp bớt khô khan, vừa giữ được sự nghiêm túc cho giảng viên chấm vừa lồng được sở thích cá nhân (Pokémon, nhạc nền, nhịp chuyển cảnh) vào bài học.</p>
+            </article>
+            <article class="hall-card">
+              <h4>Kỹ năng rút ra</h4>
+              <p>Làm chủ cách phối hợp cùng <strong>Google Gemini</strong> (từ thiết kế prompt R-T-C-O, tổng hợp &amp; kiểm chứng nguồn, biên tập nội dung đến dựng giao diện web Portfolio), kết hợp quản lý tệp chuẩn và cộng tác nhóm qua Trello/Docs/Drive/Discord.</p>
+            </article>
+            <article class="hall-card">
+              <h4>Thách thức &amp; Khắc phục</h4>
+              <p>Gặp và xử lý 4 nhóm thách thức: (1) Xuất Excel sang PDF bị cắt trang → chỉnh Landscape &amp; Fit All Columns; (2) Bản Reader miễn phí không ghép PDF → dùng công cụ/script ghép; (3) AI dễ sai số/ảo giác → kiểm chứng chéo nguồn gốc (NREL, Google Scholar); (4) Đồng bộ tên tệp, link tĩnh &amp; tiến độ nhóm trên GitHub/Trello.</p>
+            </article>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <!-- Bottom HUD -->
+    <div class="nav-bar">
+      <button type="button" class="hud-btn" id="prevBtn">← Trước</button>
+      <div class="nav-status" id="screenIndicator">MÀN 1 / 7</div>
+      <button type="button" class="hud-btn" id="nextBtn">Tiếp →</button>
+    </div>
+  </main>
+
+  <!-- Pokédex Summary Modal -->
+  <div class="modal-backdrop" id="ballModal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <div class="modal-panel">
+      <div class="modal-head">
+        <div class="modal-head-info">
+          <div id="modalIcon"></div>
+          <div>
+            <div class="modal-kicker" id="modalKicker">SLOT 01</div>
+            <div class="modal-title" id="modalTitle">Tên bài tập</div>
+          </div>
+        </div>
+        <button type="button" class="modal-close" id="modalCloseBtn">Đóng (Esc)</button>
+      </div>
+      <div class="modal-body">
+        <div class="modal-section">
+          <h4>1. Tóm tắt</h4>
+          <p id="modalSummary"></p>
+        </div>
+        <div class="modal-section">
+          <h4>2. Minh chứng cốt lõi</h4>
+          <ul id="modalEvidence"></ul>
+        </div>
+        <div class="modal-section">
+          <h4>3. Tệp đính kèm / Liên kết</h4>
+          <div class="file-chips" id="modalFiles"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Nhạc nền gốc từ file MP3 (đặt cùng thư mục trên GitHub) -->
+  <audio id="bgmAudio" src="./1-05. Welcome to the World of Pokémon!.mp3" loop preload="auto"></audio>
+  <!-- SFX gốc từ file WAV bạn gửi -->
+  <audio id="sfxAudio" src="./firered_0005.wav" preload="auto"></audio>
+
+  <script>
+    // =========================================================================
+    // 1. AUDIO ENGINE (MP3 BGM loop + firered_0005.wav SFX)
+    // =========================================================================
+    const AudioEngine = (() => {
+      let ctx = null;
+      let bgmOn = false;
+      let sfxOn = true;
+      const bgmAudio = document.getElementById("bgmAudio");
+      const sfxAudio = document.getElementById("sfxAudio");
+
+      function ensureCtx() {
+        if (!ctx) {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          if (AudioCtx) ctx = new AudioCtx();
+        }
+        if (ctx && ctx.state === "suspended") ctx.resume().catch(() => {});
+        return ctx;
+      }
+
+      function tone(freq, duration = 0.08, vol = 0.045, type = "square") {
+        if (!freq) return;
+        const audio = ensureCtx();
+        if (!audio) return;
+        const osc = audio.createOscillator();
+        const gain = audio.createGain();
+        osc.type = type;
+        osc.frequency.value = freq;
+        gain.gain.setValueAtTime(vol, audio.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, audio.currentTime + duration);
+        osc.connect(gain);
+        gain.connect(audio.destination);
+        osc.start();
+        osc.stop(audio.currentTime + duration);
+      }
+
+      function playWavSfx(playbackRate = 1, volume = 0.75) {
+        if (!sfxOn) return false;
+        if (!sfxAudio) return false;
+        try {
+          // Clone node để bấm liên tục không bị cắt cụt tiếng
+          const clip = sfxAudio.cloneNode();
+          clip.volume = volume;
+          clip.playbackRate = playbackRate;
+          const p = clip.play();
+          if (p && typeof p.catch === "function") {
+            p.catch(() => {
+              // Fallback nhẹ nếu file WAV chưa sẵn sàng trên local/offline
+              tone(560, 0.045, 0.025, "triangle");
+            });
+          }
+          return true;
+        } catch (err) {
+          return false;
+        }
+      }
+
+      function playNav() {
+        playWavSfx(1, 0.75);
+      }
+
+      function playStart() {
+        if (!sfxOn) return;
+        playWavSfx(1.06, 0.85);
+        setTimeout(() => playWavSfx(1.25, 0.55), 90);
+      }
+
+      function toggleSfx() {
+        sfxOn = !sfxOn;
+        if (sfxOn) playNav();
+        return sfxOn;
+      }
+
+      function toggleBgm() {
+        bgmOn = !bgmOn;
+        if (bgmOn) {
+          if (bgmAudio) {
+            bgmAudio.loop = true;
+            bgmAudio.volume = 0.5;
+            bgmAudio.play().catch((err) => {
+              console.warn("Không thể phát nhạc nền MP3:", err);
+            });
+          }
+        } else {
+          if (bgmAudio) {
+            bgmAudio.pause();
+          }
+        }
+        return bgmOn;
+      }
+
+      function enableBgmOnStart() {
+        if (bgmOn) return bgmOn;
+        bgmOn = true;
+        if (bgmAudio) {
+          bgmAudio.loop = true;
+          bgmAudio.volume = 0.5;
+          bgmAudio.play().catch((err) => {
+            console.warn("Không thể tự phát nhạc nền MP3:", err);
+          });
+        }
+        return bgmOn;
+      }
+
+      return { playNav, playStart, toggleSfx, toggleBgm, enableBgmOnStart };
+    })();
+
+    // =========================================================================
+    // 2. PARTY 6 POKÉ BALLS DATA & POKÉDEX MODAL
+    // =========================================================================
+    const partyData = [
+      {
+        slot: "BALL 1 · MỤC 1.4",
+        ballName: "Storage Ball",
+        title: "Bài 1 · Thao tác tệp & thư mục",
+        color: "#e3350d",
+        tag: "001.pdf",
+        short: "Tổ chức cấu trúc thư mục chuẩn và quy tắc đặt tên tệp khoa học.",
+        summary: "Xây dựng hệ thống lưu trữ học tập gọn gàng, phân tầng rõ ràng theo môn học/bài tập và áp dụng quy tắc đặt tên tệp nhất quán, dễ tìm kiếm.",
+        evidence: [
+          "Cấu trúc thư mục tối ưu theo cây phân cấp.",
+          "Quy tắc đặt tên tệp rõ ràng (không dấu, thống nhất số thứ tự).",
+          "Ảnh chụp màn hình minh họa thư mục thực tế."
+        ],
+        files: [
+          { label: "001.pdf", href: "./001.pdf" }
+        ]
+      },
+      {
+        slot: "BALL 2 · MỤC 2.4",
+        ballName: "Dex Ball",
+        title: "Bài 2 · Tìm kiếm & đánh giá học thuật",
+        color: "#38bdf8",
+        tag: "002.pdf",
+        short: "Khảo sát & đánh giá 10 nguồn về pin mặt trời Perovskite.",
+        summary: "Thu thập và kiểm định độ tin cậy của 10 tài liệu tiêu biểu (bài báo quốc tế, sách chuyên khảo, báo cáo NREL, tài liệu mở) về vật liệu bán dẫn Perovskite.",
+        evidence: [
+          "Đánh giá theo 5 tiêu chí: Tác giả, Cơ quan xuất bản, Phương pháp, Trích dẫn, Tính cập nhật.",
+          "Bao gồm các nguồn nền tảng như Kojima (2009), Snaith (2013), Green (2014), NREL (2025).",
+          "Danh mục tài liệu tham khảo trình bày chuẩn Harvard."
+        ],
+        files: [
+          { label: "002.pdf", href: "./002.pdf" }
+        ]
+      },
+      {
+        slot: "BALL 3 · MỤC 3.4",
+        ballName: "Prompt Ball",
+        title: "Bài 3 · Viết Prompt hiệu quả",
+        color: "#facc15",
+        tag: "003.pdf",
+        short: "Đối chiếu Prompt cơ bản → cải tiến → nâng cao trên 3 tác vụ.",
+        summary: "Thực nghiệm và phân tích sự khác biệt đầu ra của AI khi áp dụng các kỹ thuật viết prompt nâng cao cho học tập ngành Vật lý.",
+        evidence: [
+          "3 tác vụ: Tóm tắt Perovskite, giải thích Quantum Confinement, tạo bộ câu hỏi Newton.",
+          "Áp dụng khung R-T-C-O (Role - Task - Context - Output), Chain-of-Thought và Few-Shot.",
+          "Có ranh giới (Negative Constraints) giúp câu trả lời chính xác và đúng định dạng."
+        ],
+        files: [
+          { label: "003.pdf", href: "./003.pdf" }
+        ]
+      },
+      {
+        slot: "BALL 4 · MỤC 4.4",
+        ballName: "Link Ball",
+        title: "Bài 4 · Hợp tác trực tuyến nhóm",
+        color: "#4ade80",
+        tag: "004.pdf",
+        short: "Dự án 7 ngày Chương 1 Cơ học với Trello, Docs, Drive, Discord.",
+        summary: "Phối hợp nhóm hoàn thành tài liệu ôn tập và bộ bài tập mẫu Chương 1 – Động học chất điểm & Hệ quy chiếu (Học phần Cơ học).",
+        evidence: [
+          "Hệ sinh thái 4 công cụ: Trello (Kanban), Google Docs (soạn thảo), Google Drive (lưu trữ), Discord (trao đổi).",
+          "3 thách thức & giải pháp: đồng bộ thẻ Trello–Docs, thống nhất ký hiệu toán lý, vẽ sơ đồ vector trực quan."
+        ],
+        files: [
+          { label: "004.pdf", href: "./004.pdf" }
+        ]
+      },
+      {
+        slot: "BALL 5 · MỤC 5.4",
+        ballName: "Art Ball",
+        title: "Bài 5 · AI tạo sinh sáng tạo nội dung",
+        color: "#fb923c",
+        tag: "005.pdf",
+        short: "Infographic 'Đại dương xanh hay Đại dương nhựa?'",
+        summary: "Thiết kế Infographic dọc 800×2000 px tuyên truyền giảm thiểu rác thải nhựa đại dương cho sinh viên, phối hợp 3 công cụ AI chuyên biệt.",
+        evidence: [
+          "Quy trình: Google Gemini (nội dung & số liệu UNEP/WWF) + Stable Diffusion (ảnh 3D isometric) + Canva AI (dàn trang).",
+          "Tự biên tập khoảng 25% văn bản, chỉnh font tiếng Việt, phối màu chuyển sắc và phân cấp thị giác."
+        ],
+        files: [
+          { label: "005.pdf", href: "./005.pdf" }
+        ]
+      },
+      {
+        slot: "BALL 6 · MỤC 6.4",
+        ballName: "Master Ball",
+        title: "Bài 6 · AI có trách nhiệm",
+        color: "#a855f7",
+        tag: "006.pdf",
+        short: "Chính sách ĐHQGHN, thực hành PSCs & 6 nguyên tắc T.R.U.S.T-H.",
+        summary: "Nghiên cứu khung chính sách liêm chính học thuật của ĐHQGHN (phân loại 4 mức độ AI) và xây dựng bộ nguyên tắc hành động cá nhân.",
+        evidence: [
+          "Thực hành tổng hợp tài liệu pin mặt trời Perovskite (PSCs) với nhật ký 3 prompt phân tầng.",
+          "Quy trình kiểm chứng 4 bước và trích dẫn minh bạch theo chuẩn APA 7.",
+          "Bộ 6 nguyên tắc cá nhân T.R.U.S.T-H kèm Infographic tổng quan (006.pptx)."
+        ],
+        files: [
+          { label: "006.pdf", href: "./006.pdf" }
+        ]
+      }
+    ];
+
+    function makeBallSvg(color, size = 38) {
+      return `
+        <svg viewBox="0 0 40 40" width="${size}" height="${size}" aria-hidden="true">
+          <circle cx="20" cy="20" r="17" fill="#f8fafc" stroke="#0f172a" stroke-width="3" />
+          <path d="M3 20 A17 17 0 0 1 37 20 Z" fill="${color}" stroke="#0f172a" stroke-width="3" />
+          <line x1="3" y1="20" x2="37" y2="20" stroke="#0f172a" stroke-width="3.2" />
+          <circle cx="20" cy="20" r="5.5" fill="#f8fafc" stroke="#0f172a" stroke-width="3" />
+          <circle cx="20" cy="20" r="2.2" fill="${color}" />
+        </svg>
+      `;
+    }
+
+    const partyGrid = document.getElementById("partyGrid");
+    const hallBalls = document.getElementById("hallBalls");
+    const ballModal = document.getElementById("ballModal");
+    const modalCloseBtn = document.getElementById("modalCloseBtn");
+    const modalIcon = document.getElementById("modalIcon");
+    const modalKicker = document.getElementById("modalKicker");
+    const modalTitle = document.getElementById("modalTitle");
+    const modalSummary = document.getElementById("modalSummary");
+    const modalEvidence = document.getElementById("modalEvidence");
+    const modalFiles = document.getElementById("modalFiles");
+
+    function openBallModal(item) {
+      AudioEngine.playNav();
+      modalIcon.innerHTML = makeBallSvg(item.color, 36);
+      modalKicker.textContent = `${item.slot} · ${item.ballName.toUpperCase()}`;
+      modalTitle.textContent = item.title;
+      modalSummary.textContent = item.summary;
+      modalEvidence.innerHTML = item.evidence.map((line) => `<li>${line}</li>`).join("");
+      modalFiles.innerHTML = item.files
+        .map((f) => `<a class="file-chip" href="${f.href}" target="_blank" rel="noopener noreferrer">${f.label} ↗</a>`)
+        .join("");
+      ballModal.classList.add("open");
+    }
+
+    function closeBallModal() {
+      ballModal.classList.remove("open");
+    }
+
+    partyData.forEach((item) => {
+      const card = document.createElement("button");
+      card.type = "button";
+      card.className = "ball-card";
+      card.style.setProperty("--ball-color", item.color);
+      card.innerHTML = `
+        <div class="ball-top">
+          <div class="ball-icon">${makeBallSvg(item.color, 40)}</div>
+          <div class="ball-meta">
+            <div class="ball-slot">${item.slot}</div>
+            <div class="ball-name">${item.ballName}</div>
+          </div>
+        </div>
+        <div class="ball-desc">${item.short}</div>
+        <div class="ball-footer">
+          <span class="ball-tag">${item.tag}</span>
+          <span class="ball-cta">Mở →</span>
+        </div>
+      `;
+      card.addEventListener("click", () => openBallModal(item));
+      partyGrid.appendChild(card);
+
+      // Render 6 badge balls on Hall of Fame screen
+      if (hallBalls) {
+        const badge = document.createElement("span");
+        badge.title = item.title;
+        badge.innerHTML = makeBallSvg(item.color, 30);
+        hallBalls.appendChild(badge);
+      }
+    });
+
+    modalCloseBtn.addEventListener("click", closeBallModal);
+    ballModal.addEventListener("click", (e) => {
+      if (e.target === ballModal) closeBallModal();
+    });
+
+    // =========================================================================
+    // 4. NAVIGATION, KEYBOARD SHORTCUTS & OAK TYPEWRITER
+    // =========================================================================
+    const screens = Array.from(document.querySelectorAll(".screen"));
+    const hudBtns = Array.from(document.querySelectorAll(".hud-btn[data-go]"));
+    const indicator = document.getElementById("screenIndicator");
+    const prevBtn = document.getElementById("prevBtn");
+    const nextBtn = document.getElementById("nextBtn");
+    const startBtn = document.getElementById("startBtn");
+    const bgmBtn = document.getElementById("bgmBtn");
+    const sfxBtn = document.getElementById("sfxBtn");
+    const hofToSummaryBtn = document.getElementById("hofToSummaryBtn");
+    const oakLines = [
+      "Chào mừng Phùng Gia Huy (26000421) đến với Portfolio số môn Nhập môn công nghệ số và ứng dụng AI!",
+      "Tại đây, 6 bài tập thành phần sẽ được mở khóa lần lượt như một hành trình K71 Vật lý học.",
+      "Sẵn sàng chưa? Sang mục Mục tiêu & Đội hình 6 Poké Ball nhé!"
+    ];
+
+    const oakText = document.getElementById("oakText");
+    const oakStep = document.getElementById("oakStep");
+    const oakNextBtn = document.getElementById("oakNextBtn");
+
+    let current = 0;
+    let oakIndex = 0;
+    let typingTimer = null;
+    let oakCompleted = false;
+
+    function updateNavLock() {
+      const locked = current === 2 && !oakCompleted;
+      nextBtn.disabled = current === screens.length - 1 || locked;
+      hudBtns.forEach((btn) => {
+        const target = Number(btn.dataset.go);
+        btn.disabled = target > 2 && locked;
+      });
+      if (oakCompleted) {
+        oakNextBtn.textContent = "Sang Mục tiêu →";
+      } else if (oakIndex === oakLines.length - 1) {
+        oakNextBtn.textContent = "Hoàn thành để tiếp tục →";
+      } else {
+        oakNextBtn.textContent = "Câu tiếp theo →";
+      }
+    }
+
+    function typeOakLine(index) {
+      clearInterval(typingTimer);
+      const line = oakLines[index] || "";
+      oakText.textContent = "";
+      oakStep.textContent = `Câu ${index + 1}/${oakLines.length}`;
+      let i = 0;
+      typingTimer = setInterval(() => {
+        if (i < line.length) {
+          oakText.textContent += line.charAt(i);
+          i += 1;
+        } else {
+          clearInterval(typingTimer);
+          if (index === oakLines.length - 1) {
+            oakCompleted = true;
+            updateNavLock();
+          }
+        }
+      }, 22);
+    }
+
+    function advanceOak() {
+      const line = oakLines[oakIndex] || "";
+      if (oakText.textContent.length < line.length) {
+        clearInterval(typingTimer);
+        oakText.textContent = line;
+        if (oakIndex === oakLines.length - 1) {
+          oakCompleted = true;
+          updateNavLock();
+        }
+        return;
+      }
+      if (oakIndex === oakLines.length - 1) {
+        oakCompleted = true;
+        updateNavLock();
+        goTo(3, "nav");
+        return;
+      } else {
+        oakIndex += 1;
+      }
+      typeOakLine(oakIndex);
+    }
+
+    function goTo(index, sound = "nav") {
+      if (index > 2 && !oakCompleted) {
+        return;
+      }
+      const clamped = Math.max(0, Math.min(screens.length - 1, index));
+      current = clamped;
+      screens.forEach((s, i) => s.classList.toggle("active", i === current));
+      hudBtns.forEach((b, i) => b.classList.toggle("active", i === current));
+      indicator.textContent = `MÀN ${current + 1} / ${screens.length}`;
+      prevBtn.disabled = current === 0;
+      updateNavLock();
+
+      if (sound === "start") AudioEngine.playStart();
+      if (sound === "nav") AudioEngine.playNav();
+
+      if (current === 2) {
+        if (oakCompleted) {
+          clearInterval(typingTimer);
+          oakIndex = oakLines.length - 1;
+          oakText.textContent = oakLines[oakIndex];
+          oakStep.textContent = `Câu ${oakLines.length}/${oakLines.length}`;
+        } else {
+          typeOakLine(oakIndex);
+        }
+      } else {
+        clearInterval(typingTimer);
+      }
+    }
+
+    hudBtns.forEach((btn) => {
+      btn.addEventListener("click", () => goTo(Number(btn.dataset.go), "nav"));
+    });
+
+    startBtn.addEventListener("click", () => goTo(1, "start"));
+    prevBtn.addEventListener("click", () => goTo(current - 1, "nav"));
+    nextBtn.addEventListener("click", () => goTo(current + 1, "nav"));
+    if (hofToSummaryBtn) {
+      hofToSummaryBtn.addEventListener("click", () => goTo(6, "start"));
+    }
+    oakNextBtn.addEventListener("click", () => {
+      AudioEngine.playNav();
+      advanceOak();
+    });
+
+    bgmBtn.addEventListener("click", () => {
+      const on = AudioEngine.toggleBgm();
+      bgmBtn.setAttribute("aria-pressed", String(on));
+      bgmBtn.textContent = on ? "♪ Nhạc: Bật" : "♪ Nhạc: Tắt";
+      bgmBtn.classList.toggle("audio-on", on);
+    });
+
+    sfxBtn.addEventListener("click", () => {
+      const on = AudioEngine.toggleSfx();
+      sfxBtn.setAttribute("aria-pressed", String(on));
+      sfxBtn.textContent = on ? "SFX: Bật" : "SFX: Tắt";
+      sfxBtn.classList.toggle("audio-on", on);
+    });
+
+    function syncAudioHudOnStart() {
+      const on = AudioEngine.enableBgmOnStart();
+      bgmBtn.setAttribute("aria-pressed", String(on));
+      bgmBtn.textContent = on ? "♪ Nhạc: Bật" : "♪ Nhạc: Tắt";
+      bgmBtn.classList.toggle("audio-on", on);
+    }
+
+    startBtn.addEventListener("click", syncAudioHudOnStart);
+
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape" && ballModal.classList.contains("open")) {
+        closeBallModal();
+        return;
+      }
+      if (ballModal.classList.contains("open")) return;
+
+      if (e.key === "ArrowRight") {
+        e.preventDefault();
+        if (current === 2 && !oakCompleted) return;
+        goTo(current + 1, "nav");
+      } else if (e.key === "ArrowLeft") {
+        e.preventDefault();
+        goTo(current - 1, "nav");
+      } else if (e.key === "Enter" && current === 0) {
+        e.preventDefault();
+        syncAudioHudOnStart();
+        goTo(1, "start");
+      }
+    });
+
+    sfxBtn.setAttribute("aria-pressed", "true");
+    sfxBtn.textContent = "SFX: Bật";
+    sfxBtn.classList.add("audio-on");
+
+    goTo(0, "none");
+  </script>
+</body>
+</html>
